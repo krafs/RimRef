@@ -14,23 +14,15 @@ internal static class Package
 
     public static string Write(string outputDir, string version, NuGetFramework targetFramework, IReadOnlyList<PackageAssembly> assemblies)
     {
-        var year = DateTime.UtcNow.Year;
-        var builder = new PackageBuilder
-        {
-            Id = "Krafs.Rimworld.Ref",
-            Version = NuGetVersion.Parse(version),
-            Title = "RimRef",
-            Description = "RimWorld reference assemblies. Compile mods without referencing the game.",
-            Copyright = $"Ludeon Studios (c) {year}",
-            ProjectUrl = new Uri("https://github.com/krafs/RimRef"),
-            Readme = "README.md",
-            Icon = "icon.png",
-            LicenseMetadata = new LicenseMetadata(LicenseType.File, "LICENSE.md", null, null, LicenseMetadata.CurrentVersion),
-        };
-        builder.Authors.Add("krafs");
-        builder.Authors.Add("Ludeon Studios");
-        builder.Tags.Add("Rimworld");
-        builder.Tags.Add("Mod");
+        var manifestPath = Path.Combine(TemplateDir, "Krafs.Rimworld.Ref.nuspec");
+        var year = DateTime.UtcNow.Year.ToString();
+        Func<string, string> propertyProvider = property => property == "year" ? year : throw new GeneratorException($"Unknown nuspec token ${property}$.");
+        using var manifestStream = File.OpenRead(manifestPath);
+        var manifest = Manifest.ReadFrom(manifestStream, propertyProvider, validateSchema: true);
+
+        var builder = new PackageBuilder();
+        builder.Populate(manifest.Metadata);
+        builder.Version = NuGetVersion.Parse(version);
 
         var dependencyGroup = new PackageDependencyGroup(targetFramework, []);
         builder.DependencyGroups.Add(dependencyGroup);
